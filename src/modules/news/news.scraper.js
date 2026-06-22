@@ -69,7 +69,8 @@ async function scrapeArticle(url) {
 
     return { url, title, date, content };
   } catch (error) {
-    console.error(`[news] failed to scrape ${url}:`, error.message);
+    const status = error.response?.status ? ` (HTTP ${error.response.status})` : '';
+    console.error(`[news] ${new Date().toISOString()} - Failed to fetch article${status}: ${url} — ${error.message}`);
     return null;
   }
 }

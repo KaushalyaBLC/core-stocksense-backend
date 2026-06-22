@@ -39,16 +39,28 @@ Existing articles are ignored (never re-fetched or updated).
 Missing/invalid key → `401 invalid_api_key`. Intended for a scheduled caller
 (e.g. Upstash QStash running hourly).
 
-**Upstash QStash setup (hourly):**
+**Upstash QStash schedule (hourly) — ACTIVE**
+
+A QStash schedule is configured to call this endpoint every hour:
+
+- Schedule ID: `scd_6PhSZZ78VozJ462vjYQDmBau9kQ7`
+- Region endpoint: `https://qstash-us-east-1.upstash.io`
+- Cron: `0 * * * *` (top of every hour)
+- Destination: `https://core-stocksense-backend.vercel.app/api/news/top`
+- Method: `GET`, forwards `x-api-key` (= `NEWS_API_KEY`), 2 retries
+
+Recreate / change it with:
 ```bash
-curl -X POST "https://qstash.upstash.io/v2/schedules/https://<your-app>/api/news/top" \
-  -H "Authorization: Bearer <QSTASH_TOKEN>" \
+curl -X POST "https://qstash-us-east-1.upstash.io/v2/schedules/https://core-stocksense-backend.vercel.app/api/news/top" \
+  -H "Authorization: Bearer $QSTASH_TOKEN" \
   -H "Upstash-Cron: 0 * * * *" \
   -H "Upstash-Method: GET" \
-  -H "Upstash-Forward-x-api-key: <NEWS_API_KEY>"
+  -H "Upstash-Forward-x-api-key: $NEWS_API_KEY"
 ```
-The `Upstash-Forward-*` prefix tells QStash to forward `x-api-key` to your
-endpoint. (Plain Upstash Redis has no scheduler — use QStash for cron.)
+The `Upstash-Forward-*` prefix tells QStash to forward `x-api-key` to the
+endpoint. Use the region endpoint (`qstash-us-east-1`) — the account lives in
+`us-east-1`, not the default region. (Plain Upstash Redis has no scheduler —
+QStash is the cron service.)
 
 **Response:**
 ```json
@@ -61,6 +73,40 @@ endpoint. (Plain Upstash Redis has no scheduler — use QStash for cron.)
   "inserted": [{ "url": "...", "title": "..." }]
 }
 ```
+
+### Analysis (`/api/analysis`) — full multi-agent CSE impact pipeline
+
+Ported from the `research` service (same agent architecture). Runs a 7-agent
+reasoning pipeline that turns a news article into ML-ready numeric features +
+a human-readable decision trail, persisted to `news_impact_analysis`.
+
+| Method | Path           | Auth    | Description                                                |
+|--------|----------------|---------|-----------------------------------------------------------|
+| POST   | `/:id`         | API key | Run the full pipeline on a `news_articles` row by id      |
+| GET    | `/:articleId`  | —       | Retrieve saved analysis records for an article            |
+
+`POST /api/analysis/:id` auth: same `NEWS_API_KEY` (`x-api-key` or Bearer) as
+the scrape endpoint — it's expensive LLM work.
+Body (optional): `{ "skip_novelty_check": boolean }` (defaults to `true` for a
+single explicit re-analysis).
+
+**Pipeline steps** (orchestrated in `analysis.orchestrator.js`):
+1. Novelty check — skip duplicates early (exits if not novel)
+2. Classification — 4-gate filter: does it affect the CSE? which sectors? (exits if not)
+3. Macro context + Pinecone KB retrieval (parallel)
+4. Deep impact — per-company chain-of-thought analysis, macro-enriched
+5. Risk scoring — confidence, probability, risk level per company
+6. Feature extraction — deterministic numeric ML vector (no LLM)
+7. ML prediction — optional external predictor (non-fatal if unreachable)
+8. Persist + mark article processed
+
+**Dependencies / config:** Google Gemini (`GOOGLE_API_KEY` for embeddings) +
+Vertex AI (LLM, via the `gen-lang-client-*.json` service-account key at the
+project root — gitignored) + Pinecone (`PINECONE_API_KEY`, `PINECONE_INDEX`).
+Optional `PREDICTOR_URL` for the ML predictor.
+
+> The pipeline writes to the same shared Supabase `news_impact_analysis` table
+> as the `research` service (upsert keyed on `article_id,ticker`).
 
 ### Auth (`/api/auth`) — Supabase Auth, tokens returned in JSON body
 
