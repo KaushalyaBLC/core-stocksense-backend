@@ -47,7 +47,6 @@ const getArticleAnalysis = asyncHandler(async (req, res) => {
     .map((r) => ({
       company: r.company,
       ticker: r.ticker,
-      industry: r.industry,
       similarity_score: r.similarity_score,
       sentiment: r.sentiment,
       magnitude: r.magnitude,

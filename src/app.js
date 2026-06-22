@@ -41,7 +41,13 @@ app.use((err, req, res, next) => {
 
   // Unexpected error — log it, don't leak internals.
   console.error(err);
-  res.status(500).json({ error: { code: 'internal_error', message: 'Internal server error' } });
+  const payload = { error: { code: 'internal_error', message: 'Internal server error' } };
+  // Opt-in diagnostics (set DEBUG_ERRORS=1) — surfaces the real cause for debugging.
+  if (process.env.DEBUG_ERRORS === '1') {
+    payload.error.message = err.message || String(err);
+    payload.error.stack = (err.stack || '').split('\n').slice(0, 6);
+  }
+  res.status(500).json(payload);
 });
 
 module.exports = app;
