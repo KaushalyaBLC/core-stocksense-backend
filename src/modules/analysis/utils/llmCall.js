@@ -1,6 +1,22 @@
 const { GoogleGenAI } = require('@google/genai');
 const path = require('path');
 
+/**
+ * Resolves Vertex AI auth options. Prefers a base64-encoded service-account JSON
+ * from GOOGLE_SERVICE_ACCOUNT_B64 (works on serverless/Vercel where there's no
+ * file on disk); falls back to the local gitignored key file for local dev.
+ */
+function getGoogleAuthOptions() {
+  const b64 = process.env.GOOGLE_SERVICE_ACCOUNT_B64;
+  if (b64) {
+    const credentials = JSON.parse(Buffer.from(b64, 'base64').toString('utf8'));
+    return { credentials, projectId: credentials.project_id };
+  }
+  return {
+    keyFile: path.resolve(__dirname, '../../../../gen-lang-client-0337735010-fc1a274238c2.json'),
+  };
+}
+
 let ai;
 function getAI() {
   if (!ai) {
@@ -8,12 +24,7 @@ function getAI() {
       vertexai: true,
       project: process.env.VERTEX_PROJECT || 'gen-lang-client-0337735010',
       location: process.env.VERTEX_LOCATION || 'us-central1',
-      googleAuthOptions: {
-        keyFile: path.resolve(
-          __dirname,
-          '../../../../gen-lang-client-0337735010-fc1a274238c2.json'
-        ),
-      },
+      googleAuthOptions: getGoogleAuthOptions(),
     });
   }
   return ai;
