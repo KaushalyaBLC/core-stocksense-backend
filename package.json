@@ -1,0 +1,20 @@
+{
+  "name": "core",
+  "version": "1.0.0",
+  "description": "Core backend API",
+  "main": "api/index.js",
+  "scripts": {
+    "dev": "node -e \"require('./src/app').listen(3000, () => console.log('Server running on http://localhost:3000'))\"",
+    "start": "node api/index.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.98.0",
+    "axios": "^1.18.1",
+    "cheerio": "^1.2.0",
+    "cors": "^2.8.5",
+    "dotenv": "^17.3.1",
+    "express": "^4.18.2",
+    "express-rate-limit": "^8.5.2",
+    "zod": "^4.4.3"
+  }
+}
