@@ -74,6 +74,34 @@ QStash is the cron service.)
 }
 ```
 
+### Prices (`/api/prices`)
+
+| Method | Path      | Auth    | Description                                              |
+|--------|-----------|---------|---------------------------------------------------------|
+| POST   | `/update` | API key | Fetch & store latest daily OHLCV for all tracked tickers |
+
+`POST /api/prices/update` updates `price_history` for the 22 tracked CSE tickers
+from the atradsolutions chart API. **Incremental by default** — per ticker it
+fetches only rows newer than the latest stored date; tickers with no data are
+backfilled from the start of history. Per-ticker failures are reported, never
+abort the run.
+
+- Auth: same `NEWS_API_KEY` (`x-api-key` or Bearer).
+- Query: `?full=true` re-fetches the entire history for every ticker.
+
+**Response:**
+```json
+{
+  "success": true,
+  "mode": "incremental",
+  "totalRows": 88,
+  "tickersProcessed": 22,
+  "tickersWithErrors": 0,
+  "tickers": [{ "ticker": "JKH", "cseSymbol": "JKH.N0000", "status": "incremental", "rows": 4 }]
+}
+```
+Per-ticker `status`: `incremental` | `backfill` | `up_to_date` | `error`.
+
 ### Analysis (`/api/analysis`) — full multi-agent CSE impact pipeline
 
 Ported from the `research` service (same agent architecture). Runs a 7-agent
