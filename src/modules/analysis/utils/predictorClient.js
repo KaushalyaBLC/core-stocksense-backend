@@ -1,7 +1,7 @@
 /**
  * Calls the FastAPI ML predictor service.
  * PREDICTOR_URL defaults to http://localhost:8001; set via env in production.
- * All failures are non-fatal — the pipeline proceeds without predictions.
+ * All failures are non-fatal - the pipeline proceeds without predictions.
  */
 
 const PREDICTOR_URL = process.env.PREDICTOR_URL || 'http://localhost:8001';

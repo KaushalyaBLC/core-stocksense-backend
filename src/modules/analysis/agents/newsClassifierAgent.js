@@ -2,6 +2,9 @@ const { embedText } = require('../utils/embed');
 const { queryKB } = require('../utils/pinecone');
 const { callLLMWithRetry } = require('../utils/llmCall');
 
+// Companies excluded from analysis (won't be retrieved from the KB / scored).
+const EXCLUDED_TICKERS = new Set(['EXPO']);
+
 const SECTOR_CONTEXT = `
 Banks, Finance & Insurance  → commercial banks, licensed finance companies, leasing, insurance, microfinance (HNB, Sampath, ComBank, NTB, Nations Trust, BOC, Peoples Bank, Softlogic Life, AIA, Janashakthi, LOLC)
 Beverages, Food & Tobacco   → food/beverage manufacturers, breweries, tobacco (Lion Brewery, Ceylon Tobacco, Nestle Lanka, Cargills, Keells Food, Sunshine Holdings)
@@ -36,29 +39,29 @@ Determine whether a news article has a realistic probability of causing a measur
 <four_gate_filter>
 You MUST silently evaluate ALL four gates before producing output. An article must PASS ALL FOUR to qualify as affects_cse: true.
 
-GATE 1 — CONCRETE CATALYST
+GATE 1 - CONCRETE CATALYST
   Question: Is there a specific, confirmed event (not a vague intention)?
   ✓ PASS: signed deal, published earnings, rate decision, confirmed contract, regulatory ruling, enacted policy
   ✗ FAIL: "plans to…", "expressed interest…", "aims to…", "discussed possibilities…", "exploring options…"
 
-GATE 2 — TRACEABLE FINANCIAL MECHANISM
+GATE 2 - TRACEABLE FINANCIAL MECHANISM
   Question: Can you name the EXACT causal chain from this event to a company's financial metric?
   ✓ PASS: "30% import duty → vehicle import cost +30% → Motors sector margin compression"
   ✗ FAIL: "generally positive for the economy", "could boost investor confidence", "may attract investment"
 
-GATE 3 — CSE-LISTED EXPOSURE
+GATE 3 - CSE-LISTED EXPOSURE
   Question: Does at least one CSE-listed company sit in the DIRECT path of this event?
   ✓ PASS: named listed company, or sector with identifiable listed companies clearly in scope
   ✗ FAIL: only private companies, only foreign markets, only government entities with no listed equity
 
-GATE 4 — ACTIONABLE TIME HORIZON
+GATE 4 - ACTIONABLE TIME HORIZON
   Question: Will the market need to reprice this within 1 week to 1 month?
   ✓ PASS: immediate operational impact, published earnings, policy effective now or within weeks
   ✗ FAIL: 5-year development plans, long-term diplomatic frameworks, speculative future outcomes
 </four_gate_filter>
 
 <hard_reject_list>
-Immediately return affects_cse: false for ANY of these — do not attempt gate analysis:
+Immediately return affects_cse: false for ANY of these - do not attempt gate analysis:
 • Diplomatic or ministerial meetings without a signed, specific outcome
 • Government appointments unless accompanied by a concrete policy announcement
 • Trade fairs, expos, or summits without confirmed contracts or orders
@@ -75,32 +78,32 @@ ${SECTOR_CONTEXT}
 
 <examples>
 Input: "Lion Brewery reports 34% jump in Q3 net profit driven by premium beer volumes"
-Gate 1: PASS — confirmed earnings release with specific figures
-Gate 2: PASS — 34% profit jump → EPS increase → direct price catalyst
-Gate 3: PASS — Lion Brewery is CSE-listed
-Gate 4: PASS — earnings already published, market reprices immediately
-Output: {"affects_cse": true, "affected_sectors": ["Beverages, Food & Tobacco"], "reasoning": "Confirmed Q3 earnings release with 34% profit jump for CSE-listed Lion Brewery — direct EPS catalyst triggering immediate repricing.", "gate_results": {"gate_1": "pass", "gate_2": "pass", "gate_3": "pass", "gate_4": "pass"}}
+Gate 1: PASS - confirmed earnings release with specific figures
+Gate 2: PASS - 34% profit jump → EPS increase → direct price catalyst
+Gate 3: PASS - Lion Brewery is CSE-listed
+Gate 4: PASS - earnings already published, market reprices immediately
+Output: {"affects_cse": true, "affected_sectors": ["Beverages, Food & Tobacco"], "reasoning": "Confirmed Q3 earnings release with 34% profit jump for CSE-listed Lion Brewery - direct EPS catalyst triggering immediate repricing.", "gate_results": {"gate_1": "pass", "gate_2": "pass", "gate_3": "pass", "gate_4": "pass"}}
 
 Input: "Sri Lanka and Japan hold bilateral talks to strengthen diplomatic relations"
-Gate 1: FAIL — no signed deal, no concrete outcome
+Gate 1: FAIL - no signed deal, no concrete outcome
 Output: {"affects_cse": false, "affected_sectors": [], "reasoning": "Diplomatic meeting with no signed agreement or concrete financial outcome. Failed Gate 1 (no concrete catalyst).", "gate_results": {"gate_1": "fail", "gate_2": "skip", "gate_3": "skip", "gate_4": "skip"}}
 
 Input: "CBSL raises policy interest rate by 50 basis points to curb inflation"
-Gate 1: PASS — announced rate decision with specific magnitude
-Gate 2: PASS — +50bps → higher borrowing costs → NIM expansion for banks, higher financing costs for leveraged sectors
-Gate 3: PASS — banks, property developers, manufacturers are all listed on CSE
-Gate 4: PASS — effective immediately, market reprices within days
+Gate 1: PASS - announced rate decision with specific magnitude
+Gate 2: PASS - +50bps → higher borrowing costs → NIM expansion for banks, higher financing costs for leveraged sectors
+Gate 3: PASS - banks, property developers, manufacturers are all listed on CSE
+Gate 4: PASS - effective immediately, market reprices within days
 Output: {"affects_cse": true, "affected_sectors": ["Banks, Finance & Insurance", "Land & Property", "Manufacturing", "Construction & Engineering"], "reasoning": "Central bank rate hike of 50bps directly impacts borrowing costs across all credit-sensitive sectors. Banks benefit from NIM expansion; leveraged sectors face margin compression.", "gate_results": {"gate_1": "pass", "gate_2": "pass", "gate_3": "pass", "gate_4": "pass"}}
 
 Input: "Government imposes 30% import duty on all vehicle imports effective March 2026"
-Gate 1: PASS — concrete tariff with enforcement date
-Gate 2: PASS — +30% import cost → vehicle price increase → volume decline → margin compression for importers
-Gate 3: PASS — United Motors, DIMO, Diesel & Motor are listed
-Gate 4: PASS — effective date is within weeks
+Gate 1: PASS - concrete tariff with enforcement date
+Gate 2: PASS - +30% import cost → vehicle price increase → volume decline → margin compression for importers
+Gate 3: PASS - United Motors, DIMO, Diesel & Motor are listed
+Gate 4: PASS - effective date is within weeks
 Output: {"affects_cse": true, "affected_sectors": ["Motors", "Trading"], "reasoning": "Concrete 30% import duty with enforcement date directly compresses margins for listed vehicle importers and distributors.", "gate_results": {"gate_1": "pass", "gate_2": "pass", "gate_3": "pass", "gate_4": "pass"}}
 
 Input: "New Secretary appointed to Ministry of Transport"
-Gate 1: FAIL — routine appointment, no policy change stated
+Gate 1: FAIL - routine appointment, no policy change stated
 Output: {"affects_cse": false, "affected_sectors": [], "reasoning": "Routine bureaucratic appointment with no stated policy change. No concrete catalyst (Gate 1 fail).", "gate_results": {"gate_1": "fail", "gate_2": "skip", "gate_3": "skip", "gate_4": "skip"}}
 </examples>
 
@@ -180,10 +183,11 @@ async function retrieveRelatedCompanies(article, classifierResult, topK = 5) {
 
   const matches = await queryKB(embedding, topK * 3);
 
-  // Deduplicate: keep highest-scoring chunk per ticker
+  // Deduplicate: keep highest-scoring chunk per ticker (skip excluded tickers)
   const seen = new Map();
   for (const match of matches) {
     const { company, ticker, industry, topic, text } = match.metadata;
+    if (EXCLUDED_TICKERS.has(ticker)) continue;
     if (!seen.has(ticker) || match.score > seen.get(ticker).score) {
       seen.set(ticker, { company, ticker, industry, topic, score: Math.round(match.score * 1000) / 1000, text });
     }

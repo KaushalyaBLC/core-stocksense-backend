@@ -70,7 +70,7 @@ async function scrapeArticle(url) {
     return { url, title, date, content };
   } catch (error) {
     const status = error.response?.status ? ` (HTTP ${error.response.status})` : '';
-    console.error(`[news] ${new Date().toISOString()} - Failed to fetch article${status}: ${url} — ${error.message}`);
+    console.error(`[news] ${new Date().toISOString()} - Failed to fetch article${status}: ${url} - ${error.message}`);
     return null;
   }
 }

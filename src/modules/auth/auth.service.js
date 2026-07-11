@@ -23,26 +23,52 @@ function toPublicUser(user) {
 }
 
 async function signup({ email, password, name }) {
-  const client = createAuthClient();
-  const { data, error } = await client.auth.signUp({
-    email,
-    password,
-    options: { data: name ? { name } : undefined },
-  });
-
-  if (error) {
-    // GoTrue returns 422 for already-registered emails.
-    if (error.status === 422 || /already registered/i.test(error.message)) {
-      throw ApiError.conflict('Email is already registered', 'email_taken');
-    }
-    throw new ApiError(error.status || 400, 'signup_failed', error.message);
+  if (!supabaseAdmin) {
+    throw ApiError.internal('Auth admin client not configured');
   }
 
-  // When email confirmation is enabled, session is null until the user confirms.
+  // Create the user already email-confirmed (no confirmation step), then sign
+  // them in immediately so signup returns a usable session. This is independent
+  // of the project's "Confirm email" dashboard setting.
+  const { data: created, error: createError } = await supabaseAdmin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: name ? { name } : undefined,
+  });
+
+  if (createError) {
+    // Admin API returns 422 (and a duplicate-ish message) for existing emails.
+    if (
+      createError.status === 422 ||
+      /already.*(registered|exists)|duplicate/i.test(createError.message)
+    ) {
+      throw ApiError.conflict('Email is already registered', 'email_taken');
+    }
+    throw new ApiError(createError.status || 400, 'signup_failed', createError.message);
+  }
+
+  // Immediately sign in to mint a session for the new user.
+  const client = createAuthClient();
+  const { data: signin, error: signinError } = await client.auth.signInWithPassword({
+    email,
+    password,
+  });
+
+  if (signinError || !signin.session) {
+    // User was created but sign-in failed — surface user without a session
+    // rather than failing the whole signup.
+    return {
+      user: created.user ? toPublicUser(created.user) : null,
+      session: null,
+      email_confirmation_required: false,
+    };
+  }
+
   return {
-    user: data.user ? toPublicUser(data.user) : null,
-    session: data.session ? toSession(data.session) : null,
-    email_confirmation_required: !data.session,
+    user: toPublicUser(signin.user),
+    session: toSession(signin.session),
+    email_confirmation_required: false,
   };
 }
 

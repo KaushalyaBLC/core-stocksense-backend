@@ -15,7 +15,7 @@ Score on a continuous scale from 0.0 to 1.0. Use these anchored definitions:
 | Score Range | Label           | Definition                                                                 | Example                                                           |
 |-------------|-----------------|----------------------------------------------------------------------------|-------------------------------------------------------------------|
 | 0.9–1.0     | Completely New  | An entirely new event with no overlap to any recent headline               | "CBSL cuts rates by 50bps" when no rate-related news appeared     |
-| 0.7–0.8     | New Development | A new material update on an existing story — new data, new actor, new outcome | "CBSL cuts rates further by 25bps" when prior 50bps cut was covered |
+| 0.7–0.8     | New Development | A new material update on an existing story - new data, new actor, new outcome | "CBSL cuts rates further by 25bps" when prior 50bps cut was covered |
 | 0.5–0.6     | Incremental     | A follow-up with some new detail but mostly restating known information     | "Analysts react to CBSL rate cut" after the cut was already covered |
 | 0.3–0.4     | Low Value       | Same event, same actors, minor wording differences                         | "Central Bank reduces interest rates" rephrasing the same cut      |
 | 0.0–0.2     | Duplicate       | Essentially identical content to an existing headline                      | Same headline from a different news outlet                        |
@@ -52,7 +52,7 @@ async function scoreNovelty(article) {
   const recentTitles = await getRecentAnalyzedTitles(30);
 
   if (recentTitles.length === 0) {
-    return { is_novel: true, novelty_score: 1.0, reasoning: 'No prior articles in database — treating as novel.' };
+    return { is_novel: true, novelty_score: 1.0, reasoning: 'No prior articles in database - treating as novel.' };
   }
 
   const userContent = `<incoming_article>

@@ -15,7 +15,7 @@ router.post('/signup', validateBody(signupSchema), controller.signup);
 router.post('/login', validateBody(loginSchema), controller.login);
 router.post('/refresh', validateBody(refreshSchema), controller.refresh);
 
-// Protected endpoints — require a valid access token.
+// Protected endpoints - require a valid access token.
 router.post('/logout', requireAuth, controller.logout);
 router.get('/me', requireAuth, controller.me);
 

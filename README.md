@@ -18,9 +18,9 @@ npm run dev     # http://localhost:3000
 ## Endpoints
 
 ### General
-- `GET /` — service info
-- `GET /health` — health check
-- `GET /api/ping` — example route
+- `GET /` - service info
+- `GET /health` - health check
+- `GET /api/ping` - example route
 
 ### News (`/api/news`)
 
@@ -39,7 +39,7 @@ Existing articles are ignored (never re-fetched or updated).
 Missing/invalid key → `401 invalid_api_key`. Intended for a scheduled caller
 (e.g. Upstash QStash running hourly).
 
-**Upstash QStash schedule (hourly) — ACTIVE**
+**Upstash QStash schedule (hourly) - ACTIVE**
 
 A QStash schedule is configured to call this endpoint every hour:
 
@@ -58,8 +58,8 @@ curl -X POST "https://qstash-us-east-1.upstash.io/v2/schedules/https://core-stoc
   -H "Upstash-Forward-x-api-key: $NEWS_API_KEY"
 ```
 The `Upstash-Forward-*` prefix tells QStash to forward `x-api-key` to the
-endpoint. Use the region endpoint (`qstash-us-east-1`) — the account lives in
-`us-east-1`, not the default region. (Plain Upstash Redis has no scheduler —
+endpoint. Use the region endpoint (`qstash-us-east-1`) - the account lives in
+`us-east-1`, not the default region. (Plain Upstash Redis has no scheduler -
 QStash is the cron service.)
 
 **Response:**
@@ -81,7 +81,7 @@ QStash is the cron service.)
 | POST   | `/update` | API key | Fetch & store latest daily OHLCV for all tracked tickers |
 
 `POST /api/prices/update` updates `price_history` for the 22 tracked CSE tickers
-from the atradsolutions chart API. **Incremental by default** — per ticker it
+from the atradsolutions chart API. **Incremental by default** - per ticker it
 fetches only rows newer than the latest stored date; tickers with no data are
 backfilled from the start of history. Per-ticker failures are reported, never
 abort the run.
@@ -102,7 +102,7 @@ abort the run.
 ```
 Per-ticker `status`: `incremental` | `backfill` | `up_to_date` | `error`.
 
-### Analysis (`/api/analysis`) — full multi-agent CSE impact pipeline
+### Analysis (`/api/analysis`) - full multi-agent CSE impact pipeline
 
 Ported from the `research` service (same agent architecture). Runs a 7-agent
 reasoning pipeline that turns a news article into ML-ready numeric features +
@@ -111,40 +111,40 @@ a human-readable decision trail, persisted to `news_impact_analysis`.
 | Method | Path           | Auth    | Description                                                |
 |--------|----------------|---------|-----------------------------------------------------------|
 | POST   | `/:id`         | API key | Run the full pipeline on a `news_articles` row by id      |
-| GET    | `/:articleId`  | —       | Retrieve saved analysis records for an article            |
+| GET    | `/:articleId`  | -       | Retrieve saved analysis records for an article            |
 
 `POST /api/analysis/:id` auth: same `NEWS_API_KEY` (`x-api-key` or Bearer) as
-the scrape endpoint — it's expensive LLM work.
+the scrape endpoint - it's expensive LLM work.
 Body (optional): `{ "skip_novelty_check": boolean }` (defaults to `true` for a
 single explicit re-analysis).
 
 **Pipeline steps** (orchestrated in `analysis.orchestrator.js`):
-1. Novelty check — skip duplicates early (exits if not novel)
-2. Classification — 4-gate filter: does it affect the CSE? which sectors? (exits if not)
+1. Novelty check - skip duplicates early (exits if not novel)
+2. Classification - 4-gate filter: does it affect the CSE? which sectors? (exits if not)
 3. Macro context + Pinecone KB retrieval (parallel)
-4. Deep impact — per-company chain-of-thought analysis, macro-enriched
-5. Risk scoring — confidence, probability, risk level per company
-6. Feature extraction — deterministic numeric ML vector (no LLM)
-7. ML prediction — optional external predictor (non-fatal if unreachable)
+4. Deep impact - per-company chain-of-thought analysis, macro-enriched
+5. Risk scoring - confidence, probability, risk level per company
+6. Feature extraction - deterministic numeric ML vector (no LLM)
+7. ML prediction - optional external predictor (non-fatal if unreachable)
 8. Persist + mark article processed
 
 **Dependencies / config:** Google Gemini (`GOOGLE_API_KEY` for embeddings) +
 Vertex AI (LLM, via the `gen-lang-client-*.json` service-account key at the
-project root — gitignored) + Pinecone (`PINECONE_API_KEY`, `PINECONE_INDEX`).
+project root - gitignored) + Pinecone (`PINECONE_API_KEY`, `PINECONE_INDEX`).
 Optional `PREDICTOR_URL` for the ML predictor.
 
 > The pipeline writes to the same shared Supabase `news_impact_analysis` table
 > as the `research` service (upsert keyed on `article_id,ticker`).
 
-### Auth (`/api/auth`) — Supabase Auth, tokens returned in JSON body
+### Auth (`/api/auth`) - Supabase Auth, tokens returned in JSON body
 
 | Method | Path        | Auth          | Body                              | Description                          |
 |--------|-------------|---------------|-----------------------------------|--------------------------------------|
-| POST   | `/signup`   | —             | `{ email, password, name? }`      | Register a new user                  |
-| POST   | `/login`    | —             | `{ email, password }`             | Sign in, returns session tokens      |
-| POST   | `/refresh`  | —             | `{ refresh_token }`               | Exchange refresh token for new tokens|
-| POST   | `/logout`   | Bearer access | —                                 | Revoke the user's sessions (global)  |
-| GET    | `/me`       | Bearer access | —                                 | Current user profile                 |
+| POST   | `/signup`   | -             | `{ email, password, name? }`      | Register a new user                  |
+| POST   | `/login`    | -             | `{ email, password }`             | Sign in, returns session tokens      |
+| POST   | `/refresh`  | -             | `{ refresh_token }`               | Exchange refresh token for new tokens|
+| POST   | `/logout`   | Bearer access | -                                 | Revoke the user's sessions (global)  |
+| GET    | `/me`       | Bearer access | -                                 | Current user profile                 |
 
 **Auth header for protected routes:** `Authorization: Bearer <access_token>`
 
@@ -168,7 +168,7 @@ Optional `PREDICTOR_URL` for the ML predictor.
 ```
 
 > **Note:** If email confirmation is enabled in the Supabase project, `signup`
-> returns `session: null` and `email_confirmation_required: true` — the user
+> returns `session: null` and `email_confirmation_required: true` - the user
 > must confirm their email before `login` succeeds.
 
 #### Best practices applied

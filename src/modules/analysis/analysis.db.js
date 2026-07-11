@@ -74,7 +74,7 @@ async function saveAnalysisRecords(article, classification, deepAnalysis = [], m
         ...base,
         company: a.company,
         ticker: a.ticker,
-        // `industry` column was dropped in migration 001 — no longer persisted.
+        // `industry` column was dropped in migration 001 - no longer persisted.
         similarity_score: a.similarity_score ?? a.score ?? null,
         sentiment: a.sentiment ?? null,
         magnitude: a.magnitude ?? null,

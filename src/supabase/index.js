@@ -1,5 +1,5 @@
 /**
- * Supabase namespace — single import surface for the clients.
+ * Supabase namespace - single import surface for the clients.
  *
  *   const { supabaseAdmin, createAuthClient } = require('../supabase');
  */

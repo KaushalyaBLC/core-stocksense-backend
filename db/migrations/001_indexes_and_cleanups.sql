@@ -41,7 +41,7 @@ CREATE INDEX IF NOT EXISTS idx_nia_ticker_analyzed
 -- Safe cleanups
 -- ─────────────────────────────────────────────────────────────────────────────
 
--- `industry` is 100% NULL across all 15,988 rows — never populated. Drop it.
+-- `industry` is 100% NULL across all 15,988 rows - never populated. Drop it.
 ALTER TABLE news_impact_analysis
   DROP COLUMN IF EXISTS industry;
 

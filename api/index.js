@@ -1,6 +1,6 @@
 const app = require('../src/app');
 
-const port = process.env.PORT || 3000;
+const port = process.env.PORT || 5000;
 
 // When run directly (local), start the server.
 // On Vercel, the app is exported and invoked as a serverless function.

@@ -7,9 +7,9 @@ const { GoogleGenAI } = require('@google/genai');
  */
 async function embedText(text) {
   // Without an explicit apiKey the SDK falls back to Application Default
-  // Credentials (absent on Vercel) and throws a cryptic ADC error — fail clearly.
+  // Credentials (absent on Vercel) and throws a cryptic ADC error - fail clearly.
   if (!process.env.GOOGLE_API_KEY) {
-    throw new Error('GOOGLE_API_KEY is not set — required for Gemini embeddings');
+    throw new Error('GOOGLE_API_KEY is not set - required for Gemini embeddings');
   }
   const ai = new GoogleGenAI({ apiKey: process.env.GOOGLE_API_KEY });
   const response = await ai.models.embedContent({

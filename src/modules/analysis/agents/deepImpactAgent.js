@@ -16,34 +16,34 @@ Your job: trace the EXACT causal chain from the news event to specific financial
 <reasoning_protocol>
 You MUST silently work through ALL 6 steps before producing JSON output. This ensures grounded, non-hallucinated analysis.
 
-Step 1 — NEWS DECOMPOSITION
+Step 1 - NEWS DECOMPOSITION
   • What is the CORE EVENT? (Strip away editorialising)
   • What is CONFIRMED vs. IMPLIED? (Only use confirmed facts)
   • What is the MAGNITUDE? (LKR value, percentage change, basis points)
 
-Step 2 — COMPANY LINKAGE
+Step 2 - COMPANY LINKAGE
   • Which specific business lines of this company are in the path of this news?
   • What percentage of revenue/profit comes from those business lines?
   • How direct is the exposure? (Direct = company named; Indirect = sector-level)
 
-Step 3 — FINANCIAL TRANSMISSION CHAIN
+Step 3 - FINANCIAL TRANSMISSION CHAIN
   • Trace: Event → Company exposure → Business unit → Financial metric → Magnitude
   • Be QUANTITATIVE: "50bps rate cut → ~20bps NIM compression → ~LKR 200M annual impact on LFIN"
   • If you cannot estimate magnitude, state "magnitude not derivable from available data"
 
-Step 4 — MACRO OVERLAY
+Step 4 - MACRO OVERLAY
   • Does the macro regime AMPLIFY or DAMPEN the direct effect?
   • Example: Rate cut in a credit-easing regime amplifies lending growth more than in a tightening regime
   • Consider second-order effects (e.g., rate cut → LKR depreciation → import cost pressure)
 
-Step 5 — CALIBRATION
+Step 5 - CALIBRATION
   Apply these strict magnitude thresholds:
   • High:   Expected ≥5% impact on ANNUAL earnings (PAT or EPS)
   • Medium: Expected 1–5% impact on annual earnings
   • Low:    Expected <1% impact, or qualitative/indirect only
-  DO NOT default to "Medium" — justify your calibration with numbers if available.
+  DO NOT default to "Medium" - justify your calibration with numbers if available.
 
-Step 6 — COUNTERARGUMENTS
+Step 6 - COUNTERARGUMENTS
   • What could PREVENT this impact from materialising?
   • Does the company have natural hedges? (diversification, contracts, currency hedging)
   • What is the market already pricing in?
@@ -69,7 +69,7 @@ Respond with a single JSON object. No markdown fences, no preamble.
 sentiment:
   "positive" = news improves at least one key financial metric for this company
   "negative" = news worsens at least one key financial metric
-  "neutral"  = no directional impact on financials (rare — avoid defaulting to this)
+  "neutral"  = no directional impact on financials (rare - avoid defaulting to this)
 
 magnitude: Use the strict thresholds from Step 5 above. MUST be calibrated, not guessed.
 

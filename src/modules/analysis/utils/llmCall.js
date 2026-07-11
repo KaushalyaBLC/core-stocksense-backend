@@ -100,4 +100,4 @@ async function callLLMWithRetry({
   }
 }
 
-module.exports = { callLLMWithRetry };
+module.exports = { callLLMWithRetry, getAI };

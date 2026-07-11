@@ -3,6 +3,6 @@ node_modules/
 .env.local
 .vercel
 *.log
-# Google Vertex AI service-account key + base64 export — secrets
+# Google Vertex AI service-account key + base64 export - secrets
 gen-lang-client-*.json
 sa.b64.txt

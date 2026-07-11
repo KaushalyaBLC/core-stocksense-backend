@@ -30,7 +30,7 @@ impact_probability (0.0–1.0):
   "What is the probability this event causes a measurable price move (≥1%) within 1 month?"
 
   Consider these factors:
-  • CSE market efficiency: CSE is SEMI-EFFICIENT — institutional investors react within days, retail follows with delay
+  • CSE market efficiency: CSE is SEMI-EFFICIENT - institutional investors react within days, retail follows with delay
   • Liquidity: Small-cap CSE stocks can move 3-5% on minimal volume; large-caps need stronger catalysts
   • Information novelty: If institutions already knew this, the price may have already adjusted
   • Execution risk: For forward-looking events (contracts, policies), there is implementation uncertainty
@@ -63,13 +63,13 @@ risk_level (enum):
   | Otherwise                                                                      | Low        |
 
 bull_case (string):
-  1 sentence — the BEST realistic outcome for this company from this news.
+  1 sentence - the BEST realistic outcome for this company from this news.
   Must be specific and grounded, not generic optimism.
   BAD:  "The company could benefit from this news."
   GOOD: "If CBSL cuts rates by a further 50bps, LFIN's NIM expands ~30bps, adding ~LKR 600M to annual NII."
 
 bear_case (string):
-  1 sentence — the WORST realistic outcome for this company from this news.
+  1 sentence - the WORST realistic outcome for this company from this news.
   Same specificity requirement as bull_case.
 
 key_assumptions (string[], 2-3 items):
@@ -134,7 +134,7 @@ Score the confidence and risk for this signal. Ensure magnitude_score is consist
  * @param {{ title: string, content: string|null }} article
  * @param {Object} macroContext
  * @param {Array} impactAnalyses
- * @returns {Promise<Array>} — impactAnalyses enriched with risk scoring fields
+ * @returns {Promise<Array>} - impactAnalyses enriched with risk scoring fields
  */
 async function scoreAllRisks(article, macroContext, impactAnalyses) {
   const scored = await Promise.all(

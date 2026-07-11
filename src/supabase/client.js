@@ -8,7 +8,7 @@ if (!supabaseUrl) {
   console.warn('[supabase] SUPABASE_URL not set');
 }
 
-// Admin client — bypasses RLS. Use only on the server for privileged operations.
+// Admin client - bypasses RLS. Use only on the server for privileged operations.
 const supabaseAdmin =
   supabaseUrl && serviceRoleKey
     ? createClient(supabaseUrl, serviceRoleKey, {
@@ -17,7 +17,7 @@ const supabaseAdmin =
     : null;
 
 if (!supabaseAdmin) {
-  console.warn('[supabase] admin client not initialized — SUPABASE_SERVICE_ROLE_KEY missing');
+  console.warn('[supabase] admin client not initialized - SUPABASE_SERVICE_ROLE_KEY missing');
 }
 
 /**

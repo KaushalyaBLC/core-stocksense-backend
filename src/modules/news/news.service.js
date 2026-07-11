@@ -35,11 +35,11 @@ async function scrapeTopAndInsertNew() {
   const links = await fetchTopNewsLinks();
   log(`Found ${links.length} candidate article link(s) on the top page`);
   if (links.length === 0) {
-    warn('No links found on the top page — nothing to do');
+    warn('No links found on the top page - nothing to do');
     return { totalLinks: 0, new: 0, skippedExisting: 0, invalid: 0, inserted: [] };
   }
 
-  // 2. Single batch lookup — which of these URLs already exist?
+  // 2. Single batch lookup - which of these URLs already exist?
   log(`Checking which of the ${links.length} link(s) already exist in "${TABLE}"...`);
   const { data: existingRows, error: lookupError } = await supabaseAdmin
     .from(TABLE)
@@ -57,7 +57,7 @@ async function scrapeTopAndInsertNew() {
   log(`${skippedExisting} already in DB (ignored), ${newLinks.length} new to scrape`);
 
   if (newLinks.length === 0) {
-    log(`Done in ${Date.now() - startedAt}ms — no new articles, nothing inserted`);
+    log(`Done in ${Date.now() - startedAt}ms - no new articles, nothing inserted`);
     return {
       totalLinks: links.length,
       new: 0,
@@ -98,12 +98,12 @@ async function scrapeTopAndInsertNew() {
   log(`Scraping complete: ${scraped.length} valid, ${invalid} invalid/skipped`);
 
   if (scraped.length === 0) {
-    log(`Done in ${Date.now() - startedAt}ms — no valid new articles to insert`);
+    log(`Done in ${Date.now() - startedAt}ms - no valid new articles to insert`);
     return { totalLinks: links.length, new: 0, skippedExisting, invalid, inserted: [] };
   }
 
   // 4. Insert new rows only. ignoreDuplicates guards against races where a URL
-  //    was inserted between our lookup and write — those are silently skipped.
+  //    was inserted between our lookup and write - those are silently skipped.
   log(`Inserting ${scraped.length} new article(s) into "${TABLE}"...`);
   const { data: insertedRows, error: insertError } = await supabaseAdmin
     .from(TABLE)
@@ -122,7 +122,7 @@ async function scrapeTopAndInsertNew() {
 
   // 5. Enqueue an analysis job per new article (QStash fan-out). Each becomes
   //    its own message so the pipeline processes/stores them asynchronously
-  //    with independent retries — keeps this request fast and timeout-safe.
+  //    with independent retries - keeps this request fast and timeout-safe.
   let queued = { enqueued: 0, failed: 0, messageIds: [] };
   if (inserted.length > 0) {
     if (qstash.isConfigured()) {
@@ -130,12 +130,12 @@ async function scrapeTopAndInsertNew() {
       queued = await qstash.enqueueAnalysis(inserted.map((r) => r.id));
       log(`Enqueued ${queued.enqueued} analysis job(s)${queued.failed ? `, ${queued.failed} failed` : ''}`);
     } else {
-      warn('QStash not configured (QSTASH_TOKEN / APP_BASE_URL) — skipping analysis enqueue');
+      warn('QStash not configured (QSTASH_TOKEN / APP_BASE_URL) - skipping analysis enqueue');
     }
   }
 
   log(
-    `Done in ${Date.now() - startedAt}ms — inserted ${inserted.length} new, ` +
+    `Done in ${Date.now() - startedAt}ms - inserted ${inserted.length} new, ` +
       `ignored ${skippedExisting} existing, ${invalid} invalid (of ${links.length} total links)`
   );
 

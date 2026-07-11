@@ -7,7 +7,7 @@ const ApiError = require('./utils/ApiError');
 
 const app = express();
 
-// Behind Vercel/proxies — required for express-rate-limit to read the real client IP.
+// Behind Vercel/proxies - required for express-rate-limit to read the real client IP.
 app.set('trust proxy', 1);
 
 app.use(cors());
@@ -39,10 +39,10 @@ app.use((err, req, res, next) => {
     });
   }
 
-  // Unexpected error — log it, don't leak internals.
+  // Unexpected error - log it, don't leak internals.
   console.error(err);
   const payload = { error: { code: 'internal_error', message: 'Internal server error' } };
-  // Opt-in diagnostics (set DEBUG_ERRORS=1) — surfaces the real cause for debugging.
+  // Opt-in diagnostics (set DEBUG_ERRORS=1) - surfaces the real cause for debugging.
   if (process.env.DEBUG_ERRORS === '1') {
     payload.error.message = err.message || String(err);
     payload.error.stack = (err.stack || '').split('\n').slice(0, 6);

@@ -2,7 +2,7 @@ const { z } = require('zod');
 
 const email = z.string().trim().toLowerCase().email('A valid email is required');
 
-// Min 8 chars with at least one letter and one number — a sensible baseline.
+// Min 8 chars with at least one letter and one number - a sensible baseline.
 const password = z
   .string()
   .min(8, 'Password must be at least 8 characters')

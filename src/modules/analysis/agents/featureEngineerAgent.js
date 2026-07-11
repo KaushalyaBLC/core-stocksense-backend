@@ -4,11 +4,11 @@
  * Transforms the qualitative pipeline output into a flat, numeric feature
  * vector that can be directly consumed by an ML model for price prediction.
  *
- * No LLM calls — this is pure deterministic transformation.
+ * No LLM calls - this is pure deterministic transformation.
  */
 
 // ══════════════════════════════════════════════════════════════════════════════
-// ENCODING MAPS — Rationale for every number
+// ENCODING MAPS - Rationale for every number
 // ══════════════════════════════════════════════════════════════════════════════
 
 /**
@@ -20,7 +20,7 @@
  *   - Signed encoding is better than one-hot for ordinal sentiment because it encodes
  *     the natural ordering: negative < neutral < positive.
  *   - Values are integers (not floats) because sentiment is a categorical label,
- *     not a continuous measurement — there is no "0.5 sentiment".
+ *     not a continuous measurement - there is no "0.5 sentiment".
  */
 const SENTIMENT_MAP = { positive: 1, neutral: 0, negative: -1 };
 
@@ -54,9 +54,9 @@ const MAGNITUDE_MAP = { High: 1.0, Medium: 0.6, Low: 0.3 };
  * Rationale:
  *   - Encodes URGENCY (higher = more immediate = more price-relevant NOW).
  *   - Anchored to market repricing windows on CSE:
- *       Immediate   = 1.0  — market reprices within 1 week (earnings, rate decisions)
- *       Short-term  = 0.7  — impact within 1-4 weeks (policy implementation)
- *       Medium-term = 0.4  — impact within 1-3 months (project benefits, trade agreements)
+ *       Immediate   = 1.0  - market reprices within 1 week (earnings, rate decisions)
+ *       Short-term  = 0.7  - impact within 1-4 weeks (policy implementation)
+ *       Medium-term = 0.4  - impact within 1-3 months (project benefits, trade agreements)
  *
  *   - Why these specific values?
  *     CSE is semi-efficient: immediate events get ~100% of their repricing done quickly,
@@ -80,10 +80,10 @@ const TIME_HORIZON_MAP = { Immediate: 1.0, 'Short-term': 0.7, 'Medium-term': 0.4
  *       "In Risk-On (3), positive news gets amplified more than in Risk-Off (0)."
  *
  *   - Ordering logic:
- *       Risk-Off (0)         — capital preservation, selling pressure, negative bias
- *       Neutral (1)          — no strong directional bias
- *       Sector-Rotation (2)  — money is moving (active, not fleeing) — slightly bullish
- *       Risk-On (3)          — capital inflows, buying pressure, positive bias
+ *       Risk-Off (0)         - capital preservation, selling pressure, negative bias
+ *       Neutral (1)          - no strong directional bias
+ *       Sector-Rotation (2)  - money is moving (active, not fleeing) - slightly bullish
+ *       Risk-On (3)          - capital inflows, buying pressure, positive bias
  *
  *   - Why ordinal instead of one-hot?
  *     These phases have a natural ordering on the risk appetite spectrum.
@@ -136,12 +136,12 @@ function hasNumericData(text) {
  * Extract ML-ready features for a single company analysis.
  *
  * @param {Object} params
- * @param {Object} params.article           — { id, title, content, published_date }
- * @param {Object} params.classification    — { affects_cse, affected_sectors, reasoning }
- * @param {Object} params.macroContext      — { macro_regime, transmission_channels, tailwinds, headwinds, market_phase, confidence }
- * @param {Object} params.novelty           — { novelty_score, is_novel, reasoning }
- * @param {Object} params.companyAnalysis   — deep impact + risk scoring merged object
- * @param {number} params.totalCompanyMatches — total companies retrieved from KB
+ * @param {Object} params.article           - { id, title, content, published_date }
+ * @param {Object} params.classification    - { affects_cse, affected_sectors, reasoning }
+ * @param {Object} params.macroContext      - { macro_regime, transmission_channels, tailwinds, headwinds, market_phase, confidence }
+ * @param {Object} params.novelty           - { novelty_score, is_novel, reasoning }
+ * @param {Object} params.companyAnalysis   - deep impact + risk scoring merged object
+ * @param {number} params.totalCompanyMatches - total companies retrieved from KB
  * @returns {Object} flat feature vector
  */
 function extractCompanyFeatures({
@@ -196,7 +196,7 @@ function extractCompanyFeatures({
     };
 
     // ══════════════════════════════════════════════════════════════════════════
-    // COMPOSITE FEATURES — Rationale for each formula
+    // COMPOSITE FEATURES - Rationale for each formula
     // ══════════════════════════════════════════════════════════════════════════
 
     const signalConf = riskFeatures.signal_confidence ?? 0;
@@ -209,7 +209,7 @@ function extractCompanyFeatures({
          * composite_impact_score = signal_confidence × impact_probability × magnitude_score
          *
          * WHY THIS FORMULA:
-         *   This is the "expected impact value" — the probabilistic expected magnitude.
+         *   This is the "expected impact value" - the probabilistic expected magnitude.
          *   - signal_confidence gates the signal: unreliable sources get discounted
          *   - impact_probability gates the execution: even reliable signals may not move prices
          *   - magnitude_score scales the signal: how big is the expected move?
@@ -218,7 +218,7 @@ function extractCompanyFeatures({
          *   the composite score collapses. This prevents false positives from
          *   "high confidence + low probability" or "high magnitude + low confidence".
          *
-         *   Range: [0.0, 1.0] — values above 0.5 are very strong signals on CSE.
+         *   Range: [0.0, 1.0] - values above 0.5 are very strong signals on CSE.
          */
         composite_impact_score:
             Math.round(signalConf * impactProb * magScore * 1000) / 1000,
@@ -293,7 +293,7 @@ function extractCompanyFeatures({
  * Extract features for all companies in a pipeline result.
  * For articles with no company matches, produces one row with company features nulled.
  *
- * @param {Object} pipelineContext — full context from orchestrator
+ * @param {Object} pipelineContext - full context from orchestrator
  * @returns {Array<Object>} array of feature vectors
  */
 function extractAllFeatures(pipelineContext) {
@@ -307,7 +307,7 @@ function extractAllFeatures(pipelineContext) {
     } = pipelineContext;
 
     if (scoredAnalyses.length === 0) {
-        // No company matches — still produce one feature row for the article
+        // No company matches - still produce one feature row for the article
         return [
             extractCompanyFeatures({
                 article,

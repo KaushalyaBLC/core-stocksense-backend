@@ -7,6 +7,7 @@ const { extractAllFeatures } = require('./agents/featureEngineerAgent');
 const { saveAnalysisRecords, markArticleProcessed } = require('./analysis.db');
 const { DecisionTrail, timed } = require('./utils/decisionTrail');
 const { predictBatch } = require('./utils/predictorClient');
+const { upsertArticleVector } = require('./utils/newsVector');
 
 const SIMILARITY_THRESHOLD = 0.7;
 
@@ -15,13 +16,13 @@ const log = (...args) => console.log(`[analysis] ${new Date().toISOString()} -`,
 /**
  * Full agentic pipeline for a single article.
  *
- *   [1] Novelty Check  — skip duplicates early
- *   [2] Classification — affects CSE? which sectors? (EXIT early if not)
+ *   [1] Novelty Check  - skip duplicates early
+ *   [2] Classification - affects CSE? which sectors? (EXIT early if not)
  *   [3] Macro + KB Retrieval (parallel)
- *   [4] Deep Impact    — per-company CoT analysis, macro-enriched
- *   [5] Risk Scoring   — confidence, probability, risk level per company
- *   [6] Feature Extract — deterministic ML-ready numeric features
- *   [7] ML Prediction  — non-fatal external predictor call
+ *   [4] Deep Impact    - per-company CoT analysis, macro-enriched
+ *   [5] Risk Scoring   - confidence, probability, risk level per company
+ *   [6] Feature Extract - deterministic ML-ready numeric features
+ *   [7] ML Prediction  - non-fatal external predictor call
  *   [8] Persist + mark processed
  *
  * @param {{ id, title, content, url, published_date }} article
@@ -48,7 +49,7 @@ async function runAnalysis(article, options = {}) {
     );
 
     if (!novelty.is_novel) {
-      log('Rejected: low novelty — exiting early');
+      log('Rejected: low novelty - exiting early');
       const finalTrail = trail.finalize('rejected_low_novelty');
       if (!skipPersist) await markArticleProcessed(article.id);
       return {
@@ -87,7 +88,7 @@ async function runAnalysis(article, options = {}) {
 
   // ── EARLY EXIT: no CSE impact ──────────────────────────────────────────────
   if (!classification.affects_cse) {
-    log('No CSE impact — skipping macro/KB/impact, extracting article-level features only');
+    log('No CSE impact - skipping macro/KB/impact, extracting article-level features only');
     const enrichedClassification = {
       ...classification,
       classification_reasoning: classification.reasoning,
@@ -105,7 +106,7 @@ async function runAnalysis(article, options = {}) {
       allRetrieved: [],
     });
 
-    trail.addStep('macro_context', 'skipped', 'Macro context skipped — article does not affect CSE.', { skipped: true, reason: 'no_cse_impact' }, 0);
+    trail.addStep('macro_context', 'skipped', 'Macro context skipped - article does not affect CSE.', { skipped: true, reason: 'no_cse_impact' }, 0);
     trail.addStep('feature_extraction', 'extracted', `Extracted ${mlFeatures.length} feature row(s) (article-level only).`, { feature_count: mlFeatures.length, has_company_features: false }, 0);
 
     const finalTrail = trail.finalize('rejected_no_cse_impact');
@@ -114,7 +115,7 @@ async function runAnalysis(article, options = {}) {
       await saveAnalysisRecords(article, enrichedClassification, [], mlFeatures, finalTrail);
       await markArticleProcessed(article.id);
     }
-    log('Done — persisted non-CSE article');
+    log('Done - persisted non-CSE article');
     return buildResult(article, enrichedClassification, null, novelty, [], [], mlFeatures, finalTrail);
   }
 
@@ -177,7 +178,7 @@ async function runAnalysis(article, options = {}) {
   };
 
   if (highConfidence.length === 0) {
-    log('No high-confidence company matches — extracting macro-level features only');
+    log('No high-confidence company matches - extracting macro-level features only');
     const mlFeatures = extractAllFeatures({
       article,
       classification,
@@ -187,14 +188,17 @@ async function runAnalysis(article, options = {}) {
       allRetrieved: relatedCompanies,
     });
 
-    trail.addStep('feature_extraction', 'extracted', `Extracted ${mlFeatures.length} feature row(s) — no high-confidence matches.`, { feature_count: mlFeatures.length, has_company_features: false }, 0);
+    trail.addStep('feature_extraction', 'extracted', `Extracted ${mlFeatures.length} feature row(s) - no high-confidence matches.`, { feature_count: mlFeatures.length, has_company_features: false }, 0);
 
     const finalTrail = trail.finalize('no_company_matches');
     if (!skipPersist) {
       await saveAnalysisRecords(article, enrichedClassification, [], mlFeatures, finalTrail);
       await markArticleProcessed(article.id);
+      // Affects CSE (by sector) but no company match — still index it.
+      const vec = await upsertArticleVector(article, [], classification);
+      if (vec.upserted) log(`Upserted to news index: ${vec.id}`);
     }
-    log('Done — persisted (no company matches)');
+    log('Done - persisted (no company matches)');
     return buildResult(article, enrichedClassification, macroContext, novelty, [], relatedCompanies, mlFeatures, finalTrail);
   }
 
@@ -311,8 +315,11 @@ async function runAnalysis(article, options = {}) {
   if (!skipPersist) {
     await saveAnalysisRecords(article, enrichedClassification, scoredAnalyses, mlFeatures, finalTrail);
     await markArticleProcessed(article.id);
+    // Sync this CSE-affecting article into the news vector index (non-fatal).
+    const vec = await upsertArticleVector(article, scoredAnalyses, classification);
+    if (vec.upserted) log(`Upserted to news index: ${vec.id}`);
   }
-  log(`Done in ${finalTrail.total_elapsed_ms}ms — ${scoredAnalyses.length} company signal(s) persisted`);
+  log(`Done in ${finalTrail.total_elapsed_ms}ms - ${scoredAnalyses.length} company signal(s) persisted`);
 
   return buildResult(article, enrichedClassification, macroContext, novelty, scoredAnalyses, relatedCompanies, mlFeatures, finalTrail, predictions);
 }

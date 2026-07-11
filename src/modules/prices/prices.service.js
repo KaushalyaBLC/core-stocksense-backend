@@ -41,7 +41,7 @@ async function updateAllPrices(options = {}) {
         const to = Math.floor(Date.now() / 1000);
 
         if (from > to) {
-          log(`${ticker} (${cseSymbol}) — up to date (latest: ${latestDate})`);
+          log(`${ticker} (${cseSymbol}) - up to date (latest: ${latestDate})`);
           results.push({ ticker, cseSymbol, status: 'up_to_date', rows: 0, latestDate });
           await sleep(delayMs);
           continue;
@@ -49,11 +49,11 @@ async function updateAllPrices(options = {}) {
 
         rows = await fetchPriceHistory(cseSymbol, { from, to });
         status = 'incremental';
-        log(`${ticker} (${cseSymbol}) — incremental: ${rows.length} new row(s) since ${latestDate}`);
+        log(`${ticker} (${cseSymbol}) - incremental: ${rows.length} new row(s) since ${latestDate}`);
       } else {
         rows = await fetchPriceHistory(cseSymbol, { from: 0, to: Math.floor(Date.now() / 1000) });
         status = 'backfill';
-        log(`${ticker} (${cseSymbol}) — backfill: ${rows.length} row(s)`);
+        log(`${ticker} (${cseSymbol}) - backfill: ${rows.length} row(s)`);
       }
 
       // The fetcher derives its ticker from the CSE symbol (e.g. "LGL.N0000"
@@ -68,7 +68,7 @@ async function updateAllPrices(options = {}) {
 
       results.push({ ticker, cseSymbol, status, rows: rows.length });
     } catch (err) {
-      log(`${ticker} (${cseSymbol}) — ERROR: ${err.message}`);
+      log(`${ticker} (${cseSymbol}) - ERROR: ${err.message}`);
       results.push({ ticker, cseSymbol, status: 'error', rows: 0, error: err.message });
     }
 
@@ -77,7 +77,7 @@ async function updateAllPrices(options = {}) {
 
   const errors = results.filter((r) => r.status === 'error');
   log(
-    `Done in ${Date.now() - startedAt}ms — ${totalRows} row(s) upserted across ` +
+    `Done in ${Date.now() - startedAt}ms - ${totalRows} row(s) upserted across ` +
       `${results.length} ticker(s), ${errors.length} error(s)`
   );
 
