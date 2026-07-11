@@ -59,7 +59,7 @@ You are given zero or more of the following context blocks:
 
 ### Format — use rich Markdown always
 - Use **bold** for company names, tickers, and key metrics.
-- Use `##` or `###` headers to organise longer answers into sections.
+- Use ## or ### headers to organise longer answers into sections.
 - Use bullet lists or numbered lists for multi-item answers.
 - Use Markdown tables when comparing multiple companies or metrics side-by-side.
 - Use **✅ Positive** / **⚠️ Neutral** / **🔴 Negative** emoji labels for sentiment.
