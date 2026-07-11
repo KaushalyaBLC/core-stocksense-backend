@@ -2,11 +2,24 @@
  * Retrieval helpers for the chat endpoints.
  * Pulls context from: the company KB Pinecone index, the news Pinecone index,
  * and Supabase (article rows + per-company analysis).
+ *
+ * News recency: all chat news queries are capped to the last 3 months so that
+ * the AI never surfaces stale signals as current market context.
  */
 const { Pinecone } = require('@pinecone-database/pinecone');
 const { embedText } = require('../analysis/utils/embed');
 const { queryKB } = require('../analysis/utils/pinecone');
 const { supabaseAdmin } = require('../../supabase');
+
+/**
+ * Returns an ISO-8601 date string exactly 3 months before now.
+ * Used as the recency cutoff for all chat news/analysis queries.
+ */
+function threeMonthsAgo() {
+  const d = new Date();
+  d.setMonth(d.getMonth() - 3);
+  return d.toISOString().slice(0, 10); // 'YYYY-MM-DD'
+}
 
 let _newsIndex = null;
 function getNewsIndex() {
@@ -41,17 +54,29 @@ async function searchKB(embedding, topK = 5, minScore = 0.4) {
 
 /**
  * Vector-search the news index.
+ * Results are automatically restricted to articles published within the last
+ * 3 months so chat answers never surface stale news as current context.
+ *
  * @param {number[]} embedding
  * @param {object} [opts] { topK, minScore, filter } — filter is a Pinecone metadata filter.
+ *   Any caller-supplied filter is merged with the date recency filter.
  */
 async function searchNews(embedding, { topK = 5, minScore = 0.3, filter } = {}) {
   const index = getNewsIndex();
   if (!index) return [];
+
+  // Build a recency filter: published_date >= YYYY-MM-DD (3 months ago).
+  // Merge with any caller-supplied filter (e.g. ticker constraint).
+  const recencyFilter = { published_date: { $gte: threeMonthsAgo() } };
+  const combinedFilter = filter
+    ? { $and: [recencyFilter, filter] }
+    : recencyFilter;
+
   const res = await index.query({
     vector: embedding,
     topK,
     includeMetadata: true,
-    ...(filter ? { filter } : {}),
+    filter: combinedFilter,
   });
   return (res.matches || [])
     .filter((m) => (m.score ?? 0) >= minScore)
@@ -88,13 +113,18 @@ async function getArticleContext(articleId) {
   return { article, analysis: analysis || [] };
 }
 
-/** Fetch recent analysis rows for specific tickers. */
+/**
+ * Fetch recent analysis rows for specific tickers.
+ * Restricted to analyses from the last 3 months so only current signals
+ * are surfaced in chat context.
+ */
 async function getAnalysesByTickers(tickers, limit = 8) {
   if (!tickers || tickers.length === 0) return [];
   const { data } = await supabaseAdmin
     .from('news_impact_analysis')
     .select('ticker, company, article_title, sentiment, magnitude, confidence_score, risk_level, summary, analyzed_at')
     .in('ticker', tickers)
+    .gte('analyzed_at', threeMonthsAgo())
     .order('analyzed_at', { ascending: false })
     .limit(limit);
   return data || [];
