@@ -25,7 +25,7 @@ npm run dev     # http://localhost:3000
 ### News (`/api/news`)
 
 | Method | Path   | Auth        | Description                                                      |
-|--------|--------|-------------|------------------------------------------------------------------|
+|--------|--------|-------------|--------------------------------------------------------------------|
 | GET    | `/top` | API key     | Scrape the Adaderana top-news page; insert **only new** articles |
 
 `GET /api/news/top` fetches the top-news listing, batch-checks existing URLs in
@@ -77,7 +77,7 @@ QStash is the cron service.)
 ### Prices (`/api/prices`)
 
 | Method | Path      | Auth    | Description                                              |
-|--------|-----------|---------|---------------------------------------------------------|
+|--------|-----------|---------|-----------------------------------------------------------|
 | POST   | `/update` | API key | Fetch & store latest daily OHLCV for all tracked tickers |
 
 `POST /api/prices/update` updates `price_history` for the 22 tracked CSE tickers
@@ -109,7 +109,7 @@ reasoning pipeline that turns a news article into ML-ready numeric features +
 a human-readable decision trail, persisted to `news_impact_analysis`.
 
 | Method | Path           | Auth    | Description                                                |
-|--------|----------------|---------|-----------------------------------------------------------|
+|--------|----------------|---------|-------------------------------------------------------------|
 | POST   | `/:id`         | API key | Run the full pipeline on a `news_articles` row by id      |
 | GET    | `/:articleId`  | -       | Retrieve saved analysis records for an article            |
 
@@ -136,10 +136,26 @@ Optional `PREDICTOR_URL` for the ML predictor.
 > The pipeline writes to the same shared Supabase `news_impact_analysis` table
 > as the `research` service (upsert keyed on `article_id,ticker`).
 
+#### RAG architecture (Company Knowledge Base retrieval)
+
+Quick reference for where the retrieval-augmented generation logic lives (step 3
+of the pipeline above) - corresponds to Section 3.3 ("Company Knowledge Base
+and RAG Design") and Section 3.10 ("Vector Database Construction") of the
+thesis:
+
+| File | Role |
+|------|------|
+| `scripts/ingestNewsIndex.js` | Offline ingestion: chunks company research profiles and upserts their embeddings into the Pinecone index |
+| `src/modules/analysis/utils/embed.js` | Generates embeddings (Google Gemini) for both KB profiles and incoming articles |
+| `src/modules/analysis/utils/pinecone.js` | Pinecone client - `queryKB()` runs the top-K cosine similarity search |
+| `src/modules/analysis/agents/newsClassifierAgent.js` | `retrieveRelatedCompanies()` - builds the query, queries the KB, dedupes matches per ticker |
+| `src/modules/analysis/analysis.orchestrator.js` | Applies `SIMILARITY_THRESHOLD = 0.7` (cosine) to decide which KB matches count as reliable company attributions |
+| `src/modules/analysis/utils/newsVector.js` | Upserts each processed article's own vector back into the index |
+
 ### Auth (`/api/auth`) - Supabase Auth, tokens returned in JSON body
 
 | Method | Path        | Auth          | Body                              | Description                          |
-|--------|-------------|---------------|-----------------------------------|--------------------------------------|
+|--------|-------------|---------------|-------------------------------------|---------------------------------------|
 | POST   | `/signup`   | -             | `{ email, password, name? }`      | Register a new user                  |
 | POST   | `/login`    | -             | `{ email, password }`             | Sign in, returns session tokens      |
 | POST   | `/refresh`  | -             | `{ refresh_token }`               | Exchange refresh token for new tokens|
