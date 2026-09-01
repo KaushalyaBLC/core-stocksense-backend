@@ -62,6 +62,31 @@ endpoint. Use the region endpoint (`qstash-us-east-1`) - the account lives in
 `us-east-1`, not the default region. (Plain Upstash Redis has no scheduler -
 QStash is the cron service.)
 
+### Daily digest email (`POST /api/digest/send`)
+
+Sends the CSE daily market digest (mood/summary + top signals + latest news,
+same content as the dashboard overview) as an HTML email to every active
+`digest_subscriptions` row. Users opt in via `POST /api/digest/subscribe`
+(Bearer-auth) and can unsubscribe either in-app (`POST /api/digest/unsubscribe`)
+or via the one-click link in the email itself (`GET /api/digest/unsubscribe-link`,
+no login required).
+
+**Auth:** requires `NEWS_API_KEY` (same machine-to-machine key as above), sent
+the same way (`x-api-key` or `Authorization: Bearer`).
+
+**Upstash QStash schedule (daily, 8am Asia/Colombo = 02:30 UTC) - set up once deployed:**
+
+```bash
+curl -X POST "https://qstash-us-east-1.upstash.io/v2/schedules/https://core-stocksense-backend.vercel.app/api/digest/send" \
+  -H "Authorization: Bearer $QSTASH_TOKEN" \
+  -H "Upstash-Cron: 30 2 * * *" \
+  -H "Upstash-Method: POST" \
+  -H "Upstash-Forward-x-api-key: $NEWS_API_KEY"
+```
+
+Requires `SMTP_HOST`/`SMTP_USER`/`SMTP_PASS` (and optionally `SMTP_FROM`,
+`DIGEST_UNSUBSCRIBE_SECRET`) set in the environment — see `.env.example`.
+
 **Response:**
 ```json
 {

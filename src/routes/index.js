@@ -6,6 +6,7 @@ const analysisRoutes = require('../modules/analysis/analysis.routes');
 const pricesRoutes = require('../modules/prices/prices.routes');
 const marketRoutes = require('../modules/market/market.routes');
 const chatRoutes = require('../modules/chat/chat.routes');
+const digestRoutes = require('../modules/digest/digest.routes');
 
 const router = express.Router();
 
@@ -21,5 +22,7 @@ router.use('/prices', pricesRoutes);
 router.use('/market', marketRoutes);
 // RAG chat endpoints (Bearer-auth).
 router.use('/chat', chatRoutes);
+// Daily digest email subscriptions + cron-triggered send.
+router.use('/digest', digestRoutes);
 
 module.exports = router;
