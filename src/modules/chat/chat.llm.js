@@ -4,7 +4,7 @@ const { getAI } = require('../analysis/utils/llmCall');
  * StockSense AI — advanced system prompt with:
  *  • Automatic language detection (English / Sinhala / Tamil)
  *  • Rich Markdown output (headers, bold, tables, bullets)
- *  • Chain-of-thought reasoning (internal, not shown to user)
+ *  • Chain-of-thought reasoning kept internal via thinkingConfig + output stripping
  *  • Strict grounding rules & analyst persona
  */
 const SYSTEM_PROMPT = `You are **StockSense AI**, an expert financial research assistant specialising exclusively in the **Colombo Stock Exchange (CSE)** and Sri Lankan capital markets. You serve retail investors who range from first-time buyers to experienced traders.
@@ -97,6 +97,15 @@ You are given zero or more of the following context blocks:
 ### ⚠️ Disclaimer
 This is informational only. Past signals do not guarantee future performance. Always do your own research before making investment decisions.`;
 
+/** Strip any leaked reasoning/thinking blocks so only the final answer reaches the user. */
+function stripThoughts(text) {
+  if (!text) return '';
+  return text
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/^\s*(?:Thinking|Reasoning|Chain of Thought)\s*:[\s\S]*?\n\n/i, '')
+    .trim();
+}
+
 function trim(text, n = 700) {
   if (!text) return '';
   return text.length > n ? text.slice(0, n) + '…' : text;
@@ -184,9 +193,10 @@ async function answer({ question, history = [], companies = [], news = [], analy
   const response = await getAI().models.generateContent({
     model: 'gemini-2.5-flash-lite',
     contents: `${SYSTEM_PROMPT}\n\n${blocks.join('\n\n')}`,
+    config: { thinkingConfig: { includeThoughts: false } },
   });
 
-  return (response.text || '').trim();
+  return stripThoughts(response.text);
 }
 
 module.exports = { answer };
