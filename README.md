@@ -2,7 +2,7 @@
 
 Core backend API (Express + Supabase).
 
-## Setup
+## Setup.
 
 ```bash
 npm install
