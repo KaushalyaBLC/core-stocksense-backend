@@ -220,7 +220,7 @@ thesis:
 - Input validation with **zod** (`400 validation_error` with field details)
 - **Rate limiting** on all auth routes (10 req / 15 min / IP)
 - Per-user **chat rate limits** (20 req / 10 min and 100 req / day, overridable with `CHAT_BURST_LIMIT` / `CHAT_DAILY_LIMIT`), stored in Upstash Redis so limits hold across serverless instances, with an in-memory fallback
-- Automated tests (`npm test`) run in GitHub Actions on every push and PR
+- Automated tests (`npm test`) run in GitHub Actions on every push and PR, including end-to-end runs of the multi-agent analysis pipeline (real agents and feature engineering, with the LLM, vector store, database and predictor faked) and a contract check that the features sent to the predictor match the trained model's columns
 - Centralized `ApiError` + error middleware (no internal leakage)
 - Access-token verification middleware (`requireAuth`) for protected routes
 - Per-request anon client for auth; service-role admin client kept server-side only
