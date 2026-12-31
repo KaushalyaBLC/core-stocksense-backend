@@ -1,6 +1,9 @@
 # core
 
-Core backend API (Express + Supabase).
+Core backend API (Express + Supabase) for StockSense.
+
+- **Live app:** https://stocksense.project.chamathkaushalya.com
+- **Frontend:** https://github.com/KaushalyaBLC/stock-sense-frontend
 
 ## Setup.
 
