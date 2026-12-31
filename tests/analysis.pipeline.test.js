@@ -2,8 +2,8 @@
 //
 // The real orchestrator, agents, feature engineering, decision trail and
 // predictor client all run. Only the outside world is faked: the LLM call,
-// embeddings, the Pinecone knowledge base, Supabase writes, the news vector
-// index and the HTTP call to the predictor service.
+// embeddings, the Pinecone knowledge base, Supabase reads and writes, the news
+// vector index and the HTTP call to the predictor service.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -13,6 +13,7 @@ const { stubModule } = require('./helpers');
 
 const ANALYSIS = path.join(__dirname, '..', 'src', 'modules', 'analysis');
 const BEST_COLS = require('./fixtures/predictor-best-cols.json');
+const PRICES = require('./fixtures/price-features-pandas.json');
 
 // Interaction terms the predictor computes itself from the base columns.
 const PREDICTOR_DERIVED = new Set([
@@ -30,6 +31,7 @@ let llmCalls;
 let db;
 let vectorUpserts;
 let predictorRequests;
+let priceQueries;
 
 function agentFor(userContent) {
   if (userContent.includes('<incoming_article>')) return 'novelty';
@@ -71,6 +73,15 @@ stubModule(path.join(ANALYSIS, 'utils', 'newsVector'), {
   upsertArticleVector: async (article, companies) => {
     vectorUpserts.push({ id: article.id, tickers: companies.map((c) => c.ticker) });
     return { upserted: true, id: `news-${article.id}` };
+  },
+});
+
+stubModule(path.join(ANALYSIS, '..', 'prices', 'prices.db'), {
+  getPriceHistoryUpTo: async (ticker, asOf, limit) => {
+    priceQueries.push({ ticker, asOf, limit });
+    const series = scenario.prices[ticker];
+    if (series instanceof Error) throw series;
+    return (series ?? []).filter((r) => r.date <= asOf).slice(-limit);
   },
 });
 
@@ -169,6 +180,8 @@ function baseScenario() {
       bear_case: 'Margin squeeze',
       key_assumptions: ['Pass-through within a quarter'],
     }),
+    // HNB has a long price history, COMB a short one (pandas reference fixture).
+    prices: { HNB: PRICES.tickers.LONG, COMB: PRICES.tickers.MID },
     predictor: 'ok',
   };
 }
@@ -179,6 +192,7 @@ test.beforeEach(() => {
   db = { saved: [], processed: [] };
   vectorUpserts = [];
   predictorRequests = [];
+  priceQueries = [];
 });
 
 const stepNames = (trail) => trail.steps.map((s) => s.step);
@@ -250,11 +264,42 @@ test('predictor payload matches the columns the trained model expects', async ()
     const sent = Object.keys(item).filter((k) => k !== 'ticker' && k !== 'article_id').sort();
     assert.deepEqual(sent, [...BASE_COLS].sort(), 'payload columns drifted from best_cols.json');
     for (const col of BASE_COLS) {
+      // Price features may be null (not enough history); everything else is a number.
+      if (PRICE_COLS.has(col) && item[col] === null) continue;
       assert.equal(typeof item[col], 'number', `${col} should be numeric`);
       assert.ok(Number.isFinite(item[col]), `${col} should be finite`);
     }
     assert.equal(item.article_id, String(ARTICLE.id));
   }
+});
+
+test('each company is sent its own price features as of the publish day', async () => {
+  const article = { ...ARTICLE, published_date: 'May, 16, 2026' }; // a Saturday
+  const result = await runAnalysis(article);
+  const { items } = predictorRequests[0].body;
+  const byTicker = Object.fromEntries(items.map((i) => [i.ticker, i]));
+
+  assert.deepEqual(priceQueries.map((q) => [q.ticker, q.asOf]).sort(), [['COMB', '2026-05-16'], ['HNB', '2026-05-16']]);
+
+  // Friday's close, values equal to pandas.
+  const hnbRef = PRICES.cases.find((c) => c.ticker === 'LONG' && c.published === '2026-05-16');
+  for (const col of PRICE_COLS) {
+    assert.ok(Math.abs(byTicker.HNB[col] - hnbRef[col]) < 1e-9, `HNB ${col}`);
+  }
+  // COMB's history is too short for the 60-day volume window: sent as missing, not 0.
+  assert.equal(byTicker.COMB.volume_zscore, null);
+  assert.notEqual(byTicker.HNB.mom_5d, byTicker.COMB.mom_5d);
+
+  const step = result.decision_trail.steps.find((s) => s.step === 'ml_prediction');
+  assert.equal(step.details.price_context.HNB.as_of, '2026-05-15');
+});
+
+test('a price lookup failure leaves that company\'s price features empty and still predicts', async () => {
+  scenario.prices.COMB = new Error('supabase timeout');
+  const result = await runAnalysis(ARTICLE);
+  const comb = predictorRequests[0].body.items.find((i) => i.ticker === 'COMB');
+  for (const col of PRICE_COLS) assert.equal(comb[col], null, col);
+  assert.equal(result.predictions.length, 2);
 });
 
 test('feature extraction produces every news-derived model column', async () => {

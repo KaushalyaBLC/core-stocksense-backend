@@ -6,6 +6,11 @@
 
 const PREDICTOR_URL = process.env.PREDICTOR_URL || 'http://localhost:8001';
 
+/**
+ * @param {Object} mlFeatures one vector from featureEngineerAgent
+ * @param {Object|null} priceCtx this ticker's price features (see prices/priceFeatures.js).
+ *   Missing values are sent as null; the predictor treats them as missing.
+ */
 function buildPayload(mlFeatures, priceCtx = null) {
   return {
     sector_count: mlFeatures.sector_count ?? 0,
@@ -31,10 +36,10 @@ function buildPayload(mlFeatures, priceCtx = null) {
     composite_impact_score: mlFeatures.composite_impact_score ?? 0,
     novelty_weighted_signal: mlFeatures.novelty_weighted_signal ?? 0,
     macro_adjusted_magnitude: mlFeatures.macro_adjusted_magnitude ?? 0,
-    mom_5d: priceCtx?.mom_5d ?? 0,
-    mom_20d: priceCtx?.mom_20d ?? 0,
-    vol_20d: priceCtx?.vol_20d ?? 0,
-    volume_zscore: priceCtx?.volume_zscore ?? 0,
+    mom_5d: priceCtx?.mom_5d ?? null,
+    mom_20d: priceCtx?.mom_20d ?? null,
+    vol_20d: priceCtx?.vol_20d ?? null,
+    volume_zscore: priceCtx?.volume_zscore ?? null,
     ticker: mlFeatures._ticker ?? null,
     article_id: String(mlFeatures._article_id ?? ''),
   };
@@ -42,12 +47,14 @@ function buildPayload(mlFeatures, priceCtx = null) {
 
 /**
  * Predict direction for a batch of ml_features vectors.
+ * @param {Object[]} featureVectors
+ * @param {Record<string, Object|null>} [priceByTicker] price features keyed by ticker
  * Returns [] if the predictor is unavailable (non-fatal).
  */
-async function predictBatch(featureVectors, priceCtx = null) {
+async function predictBatch(featureVectors, priceByTicker = {}) {
   if (!featureVectors || featureVectors.length === 0) return [];
 
-  const items = featureVectors.map((f) => buildPayload(f, priceCtx));
+  const items = featureVectors.map((f) => buildPayload(f, priceByTicker[f._ticker] ?? null));
 
   let res;
   try {
@@ -81,4 +88,4 @@ async function isPredictorHealthy() {
   }
 }
 
-module.exports = { predictBatch, isPredictorHealthy };
+module.exports = { predictBatch, isPredictorHealthy, buildPayload };

@@ -7,6 +7,7 @@ const { extractAllFeatures } = require('./agents/featureEngineerAgent');
 const { saveAnalysisRecords, markArticleProcessed } = require('./analysis.db');
 const { DecisionTrail, timed } = require('./utils/decisionTrail');
 const { predictBatch } = require('./utils/predictorClient');
+const { getPriceContexts } = require('./utils/priceContext');
 const { upsertArticleVector } = require('./utils/newsVector');
 
 const SIMILARITY_THRESHOLD = 0.7;
@@ -282,8 +283,10 @@ async function runAnalysis(article, options = {}) {
   // ── STEP 7: ML Prediction (non-fatal) ──────────────────────────────────────
   const predStart = Date.now();
   let predictions = [];
+  let priceByTicker = {};
   try {
-    predictions = await predictBatch(mlFeatures);
+    priceByTicker = await getPriceContexts(mlFeatures.map((f) => f._ticker), article.published_date);
+    predictions = await predictBatch(mlFeatures, priceByTicker);
   } catch (err) {
     console.warn(`[analysis] Prediction step failed (non-fatal): ${err.message}`);
   }
@@ -298,6 +301,7 @@ async function runAnalysis(article, options = {}) {
       : 'Predictor unavailable or returned no results.',
     {
       prediction_count: predictions.length,
+      price_context: priceByTicker,
       predictions: predictions.map((p) => ({
         ticker: p.ticker,
         direction: p.direction,

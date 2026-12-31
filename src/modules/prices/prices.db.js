@@ -34,4 +34,25 @@ async function getLatestPriceDate(ticker) {
   return data?.date ?? null;
 }
 
-module.exports = { upsertPriceHistory, getLatestPriceDate };
+/**
+ * The last `limit` trading days for a ticker on or before `asOfDate`,
+ * oldest first.
+ * @param {string} ticker
+ * @param {string} asOfDate ISO date (YYYY-MM-DD)
+ * @param {number} limit
+ * @returns {Promise<Array<{ date, close, volume }>>}
+ */
+async function getPriceHistoryUpTo(ticker, asOfDate, limit) {
+  const { data, error } = await supabaseAdmin
+    .from(TABLE)
+    .select('date,close,volume')
+    .eq('ticker', ticker)
+    .lte('date', asOfDate)
+    .order('date', { ascending: false })
+    .limit(limit);
+
+  if (error) throw new Error(`Failed to fetch price history for ${ticker}: ${error.message}`);
+  return (data ?? []).reverse();
+}
+
+module.exports = { upsertPriceHistory, getLatestPriceDate, getPriceHistoryUpTo };
