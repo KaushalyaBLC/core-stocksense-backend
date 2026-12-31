@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node -e \"require('./src/app').listen(5000, () => console.log('Server running on http://localhost:5000'))\"",
     "start": "node api/index.js",
-    "ingest:news": "node scripts/ingestNewsIndex.js"
+    "ingest:news": "node scripts/ingestNewsIndex.js",
+    "test": "node --test \"tests/**/*.test.js\""
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.105.0",

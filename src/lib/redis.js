@@ -39,4 +39,7 @@ async function setJson(key, value, ttlSeconds) {
   }
 }
 
-module.exports = { isEnabled, getJson, setJson };
+/** Raw client (null when disabled), for callers that need other commands. */
+const getClient = () => client;
+
+module.exports = { isEnabled, getClient, getJson, setJson };
